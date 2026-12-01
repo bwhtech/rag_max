@@ -28,10 +28,9 @@ export type SourceToolResult<Output = unknown> = {
   runId: string | null
 }
 
-export type SourceTool<Output = unknown> = {
-  name: SourceToolName
-  description: string
-  inputSchema: Record<string, unknown>
+export type SourceToolSpec = { name: SourceToolName; description: string; inputSchema: Record<string, unknown> }
+
+export type SourceTool<Output = unknown> = SourceToolSpec & {
   execute(input: unknown, call: SourceToolCall): Promise<SourceToolResult<Output>>
 }
 
@@ -65,6 +64,44 @@ export type SourceTools = {
 const object = (properties: Record<string, unknown>, required: string[]) => ({ type: "object", properties, required, additionalProperties: false })
 const SOURCE_ID = { type: "string", description: "A source id from list_sources." }
 
+/** Each tool's name, description and input schema (JSON Schema), as plain data: what a model is told of the tools.
+ * It needs no connection to the server, so an agent loop can build its tool list from it at any time. */
+export const SOURCE_TOOL_SPECS: Record<SourceToolName, SourceToolSpec> = {
+  ask_sources: {
+    name: "ask_sources",
+    description:
+      "Answers a question from the person's sources (their uploaded documents). Returns a finished answer with citations; every quote was " +
+        "checked against its page. Use it for any question the sources may answer. This tool does not see the conversation: write `question` as " +
+        "one complete question that stands alone, with the names, dates and documents that earlier messages established. An answer that is found " +
+        "is shown to the person as it is, with its citations, and ends your reply. When the result says `found: false`, the sources do not hold " +
+        "the answer: say so, and do not answer from your own knowledge as if it came from the sources.",
+    inputSchema: object({ question: { type: "string", description: "The full question, understandable without the conversation." } }, ["question"]),
+  },
+  search_sources: {
+    name: "search_sources",
+    description:
+      "Finds passages in the person's sources for a query and returns their text with source and page. It writes no answer. Use it when you need " +
+        "the text itself for a task other than answering a question: a summary, a comparison, a draft. For a question, use ask_sources. " +
+        "Cite what you use by source name and page.",
+    inputSchema: object({ query: { type: "string", description: "What to look for, in the words the documents would use." }, source_id: { ...SOURCE_ID, description: "Search only this source. Leave out to search all." } }, ["query"]),
+  },
+  read_pages: {
+    name: "read_pages",
+    description: "Returns the text of pages of one source, at most 20 pages a call. Use it to read on from a passage, or to read a short source in full.",
+    inputSchema: object({ source_id: SOURCE_ID, from: { type: "integer", minimum: 1, description: "The first page." }, to: { type: "integer", minimum: 1, description: "The last page. Leave out for one page." } }, ["source_id", "from"]),
+  },
+  view_page: {
+    name: "view_page",
+    description: "Returns the image of one page of a source. Use it for a form, a table, a chart or a scan, where the text can lose values or layout.",
+    inputSchema: object({ source_id: SOURCE_ID, page: { type: "integer", minimum: 1 }, highlight: { type: "string", description: "A quote from the page to find on it." } }, ["source_id", "page"]),
+  },
+  list_sources: {
+    name: "list_sources",
+    description: "Lists the person's sources: id, name, page count and whether each is ready to be searched.",
+    inputSchema: object({}, []),
+  },
+}
+
 export function sourceTools(kb: KnowledgeBase, options: SourceToolOptions): SourceTools {
   const allowed = options.sources
   /** The sources a call may use: the consumer's list, narrowed to the one the model named. */
@@ -78,14 +115,7 @@ export function sourceTools(kb: KnowledgeBase, options: SourceToolOptions): Sour
 
   return {
     ask_sources: {
-      name: "ask_sources",
-      description:
-        "Answers a question from the person's sources (their uploaded documents). Returns a finished answer with citations; every quote was " +
-        "checked against its page. Use it for any question the sources may answer. This tool does not see the conversation: write `question` as " +
-        "one complete question that stands alone, with the names, dates and documents that earlier messages established. An answer that is found " +
-        "is shown to the person as it is, with its citations, and ends your reply. When the result says `found: false`, the sources do not hold " +
-        "the answer: say so, and do not answer from your own knowledge as if it came from the sources.",
-      inputSchema: object({ question: { type: "string", description: "The full question, understandable without the conversation." } }, ["question"]),
+      ...SOURCE_TOOL_SPECS.ask_sources,
       async execute(input, call) {
         const question = need((input as { question?: unknown })?.question, "question")
         const run = await kb.ask(question, { key: `${options.turnKey}/${call.toolCallId}`, sources: allowed, answerModel: options.answerModel, maxUsd: options.maxUsd })
@@ -98,12 +128,7 @@ export function sourceTools(kb: KnowledgeBase, options: SourceToolOptions): Sour
       },
     },
     search_sources: {
-      name: "search_sources",
-      description:
-        "Finds passages in the person's sources for a query and returns their text with source and page. It writes no answer. Use it when you need " +
-        "the text itself for a task other than answering a question: a summary, a comparison, a draft. For a question, use ask_sources. " +
-        "Cite what you use by source name and page.",
-      inputSchema: object({ query: { type: "string", description: "What to look for, in the words the documents would use." }, source_id: { ...SOURCE_ID, description: "Search only this source. Leave out to search all." } }, ["query"]),
+      ...SOURCE_TOOL_SPECS.search_sources,
       async execute(input) {
         const { query, source_id } = (input ?? {}) as { query?: unknown; source_id?: unknown }
         const result = await kb.search(need(query, "query"), { sources: narrow(source_id), deadlineMs: options.searchDeadlineMs ?? 5000 })
@@ -112,9 +137,7 @@ export function sourceTools(kb: KnowledgeBase, options: SourceToolOptions): Sour
       },
     },
     read_pages: {
-      name: "read_pages",
-      description: "Returns the text of pages of one source, at most 20 pages a call. Use it to read on from a passage, or to read a short source in full.",
-      inputSchema: object({ source_id: SOURCE_ID, from: { type: "integer", minimum: 1, description: "The first page." }, to: { type: "integer", minimum: 1, description: "The last page. Leave out for one page." } }, ["source_id", "from"]),
+      ...SOURCE_TOOL_SPECS.read_pages,
       async execute(input) {
         const { source_id, from, to } = (input ?? {}) as { source_id?: unknown; from?: unknown; to?: unknown }
         const pages = await kb.readPages(one(source_id), { from: Number(from), to: to === undefined || to === null ? undefined : Number(to) })
@@ -122,9 +145,7 @@ export function sourceTools(kb: KnowledgeBase, options: SourceToolOptions): Sour
       },
     },
     view_page: {
-      name: "view_page",
-      description: "Returns the image of one page of a source. Use it for a form, a table, a chart or a scan, where the text can lose values or layout.",
-      inputSchema: object({ source_id: SOURCE_ID, page: { type: "integer", minimum: 1 }, highlight: { type: "string", description: "A quote from the page to find on it." } }, ["source_id", "page"]),
+      ...SOURCE_TOOL_SPECS.view_page,
       async execute(input) {
         const { source_id, page, highlight } = (input ?? {}) as { source_id?: unknown; page?: unknown; highlight?: unknown }
         const image = await kb.pageImage(one(source_id), Number(page), { highlight: typeof highlight === "string" ? highlight : undefined })
@@ -132,9 +153,7 @@ export function sourceTools(kb: KnowledgeBase, options: SourceToolOptions): Sour
       },
     },
     list_sources: {
-      name: "list_sources",
-      description: "Lists the person's sources: id, name, page count and whether each is ready to be searched.",
-      inputSchema: object({}, []),
+      ...SOURCE_TOOL_SPECS.list_sources,
       async execute() {
         const sources = (await kb.sources.list()).filter((source) => !allowed || allowed.includes(source.id))
         return { output: { sources: sources.map(({ id, name, pages, status }) => ({ id, name, pages, status })) }, completesReply: false, usage: null, runId: null }
