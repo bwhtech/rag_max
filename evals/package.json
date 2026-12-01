@@ -1,0 +1,10 @@
+{
+  "name": "rag-max-evals",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "rag-max-client": "workspace:*",
+    "rag-max-core": "workspace:*"
+  }
+}

@@ -3,14 +3,18 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*",
+    "evals"
+  ],
   "scripts": {
     "server": "bun packages/server/src/main.ts",
     "dev": "bun --watch packages/server/src/main.ts",
     "keys": "bun packages/server/src/keys.ts",
     "build:client": "bun run --cwd packages/client build",
     "test": "bun test",
-    "typecheck": "tsc -p packages/client/tsconfig.json --noEmit && tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p packages/client/tsconfig.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "eval": "bun evals/run.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

@@ -9,6 +9,14 @@
         "typescript": "6.0.3",
       },
     },
+    "evals": {
+      "name": "rag-max-evals",
+      "version": "0.1.0",
+      "dependencies": {
+        "rag-max-client": "workspace:*",
+        "rag-max-core": "workspace:*",
+      },
+    },
     "packages/client": {
       "name": "rag-max-client",
       "version": "0.1.0",
@@ -71,6 +79,8 @@
     "rag-max-client": ["rag-max-client@workspace:packages/client"],
 
     "rag-max-core": ["rag-max-core@workspace:packages/core"],
+
+    "rag-max-evals": ["rag-max-evals@workspace:evals"],
 
     "rag-max-server": ["rag-max-server@workspace:packages/server"],
 
