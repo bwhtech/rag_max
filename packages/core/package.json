@@ -1,0 +1,18 @@
+{
+  "name": "rag-max-core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@openrouter/ai-sdk-provider": "3.1.0",
+    "ai": "7.0.179",
+    "gpt-tokenizer": "4.1.2",
+    "mupdf": "1.28.6",
+    "rag-max-client": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "rag-max-client",
+  "version": "0.1.0",
+  "description": "The interface of the RAG Max server, a typed HTTP client for it, and tools for a consumer's model.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "bun": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json"
+  }
+}

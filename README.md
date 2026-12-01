@@ -1,0 +1,168 @@
+# RAG Max
+
+RAG Max answers questions from PDF documents and shows where each answer comes from. It runs as one server process with its own Postgres database. Other applications use it over HTTP.
+
+The answer pipeline is the one that scored 93.4% accuracy and 85.0 page F1 on the [MADQA](https://huggingface.co/spaces/OpenDataLab/MADQA) benchmark on 30 November 2026. It was developed in the `rag-playground` repository and moved here.
+
+## What it does
+
+- **Sources.** You add PDF files to a knowledge base. A worker reads each page (the text layer, and a vision model for scans and pages with pictures), splits the text into passages and builds a search index.
+- **Search.** A query returns the packed context: the passages an answer would be written from, with source and page.
+- **Ask.** A question returns a finished answer. Each claim has citations (source, page, exact quote), and every quote is checked against the page. When the sources do not hold the answer, the result is "not found" and not a guess.
+- **Pages.** You can read the text of pages and get page images, with the place of a quote marked.
+
+## Run it
+
+You need [Bun](https://bun.sh) 1.4 or later, Postgres 15 or later with the [pgvector](https://github.com/pgvector/pgvector) extension, and an [OpenRouter](https://openrouter.ai) key.
+
+```sh
+bun install
+cp .env.example .env        # set RAG_DATABASE_URL and OPENROUTER_API_KEY
+bun run keys create my-app  # prints an API key once
+bun run server              # http://127.0.0.1:4980
+```
+
+The server creates its tables at start. Every model call goes to OpenRouter with zero data retention.
+
+To try the server without any model call or cost, start it with `RAG_MODELS=fake`. Sources are then read from their text layer, search ranks by shared words, and an answer quotes the best matching sentence. Use this mode to develop and test an application that calls the server.
+
+### Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RAG_DATABASE_URL` | | The Postgres database |
+| `RAG_DATA_DIR` | `./data` | Uploaded files and page images |
+| `RAG_HOST`, `RAG_PORT` | `127.0.0.1`, `4980` | Where the server listens |
+| `RAG_SOCKET` | | A Unix socket path. When set, the server listens there and not on the port |
+| `OPENROUTER_API_KEY` or `OPENROUTER_API_KEY_FILE` | | The model provider key |
+| `RAG_DAILY_CAP_USD` | `50` | No model call starts when the day's spend (UTC) has reached this |
+| `RAG_ANSWER_MODELS` | | Answer models a caller may ask for in place of the profile's |
+| `RAG_MODELS` | `openrouter` | `fake` runs without any model |
+| `RAG_SOURCE_CONCURRENCY`, `RAG_PAGE_CONCURRENCY`, `RAG_RUN_CONCURRENCY` | `3`, `8`, `8` | Sources, pages and answers in progress at one time |
+
+### API keys
+
+```sh
+bun run keys create ponder                 # a key for every knowledge base
+bun run keys create wiki --kb wiki-main    # a key for one knowledge base
+bun run keys create ponder --out /run/secrets/rag-key   # write the key to a file
+bun run keys list
+bun run keys revoke <key id>
+```
+
+The server knows keys and knowledge bases. It does not know people: the application that calls it decides who may ask what.
+
+## Use it from an application
+
+`packages/client` is `rag-max-client`: the interface as TypeScript types, an HTTP client with no dependencies, and tools for an application's model.
+
+```ts
+import { createRagClient } from "rag-max-client"
+
+const rag = createRagClient({ url: "http://127.0.0.1:4980", apiKey })
+const kb = rag.knowledgeBase("workspace-42")           // created when its first source is added
+
+const source = await kb.sources.add({ name: "handbook.pdf", bytes })
+for await (const event of kb.sources.events(source.id)) console.log(event)   // progress, then "ready"
+
+const { context } = await kb.search("annual leave for part-time staff", { deadlineMs: 5000 })
+
+const run = await kb.ask("How many days of annual leave do part-time staff get?", { key: `${replyId}/${toolCallId}` })
+for await (const event of run.events()) {
+  if (event.type === "draft") show(event.text)          // the answer while it is written
+  if (event.type === "final") show(event.result.answer) // the checked answer, with citations
+}
+```
+
+Read [`packages/client/src/interface.ts`](packages/client/src/interface.ts) for the full interface. The main rules:
+
+- **An ask is a durable run.** It returns at once and continues when the caller disconnects. Its events have numbers (`seq`). After a disconnect, call `run.events(lastSeq)` to get the rest.
+- **The caller gives each ask a key.** The same key with the same question returns the same run and is never paid twice. Use an id that is stable across retries, such as the reply id with the tool call id. A run is never repeated on its own; a second answer needs a new key.
+- **Usage is cumulative.** Each run, source and search reports what it cost so far. Store the value in place of the last one; do not add it.
+- **The question must stand alone.** The server keeps no conversation. The application turns "and for part-timers?" into a full question before it asks.
+- **A source is searchable only when it is ready.** An ask uses the sources that are ready when it is accepted.
+
+### Tools for a model
+
+```ts
+import { sourceTools } from "rag-max-client"
+
+const tools = sourceTools(kb, { turnKey: replyId })
+// ask_sources, search_sources, read_pages, view_page, list_sources:
+// each has a name, a description, a JSON Schema for its input and an execute function.
+const result = await tools.ask_sources.execute({ question }, { toolCallId })
+if (result.completesReply) show(result.output.answer)   // show the answer as it is and end the reply
+```
+
+The application's code chooses the knowledge base and, when wanted, a list of sources. The model can narrow a call to one of them and can never reach another.
+
+`ask_sources` returns the measured answer; show it as it is. `search_sources` returns passages for work where the application's own model writes: a summary, a comparison, a draft.
+
+### HTTP
+
+Send `Authorization: Bearer <key>` with every request. Errors are `{"error": {"code", "message", "retryable"}}`.
+
+| Request | Does |
+|---|---|
+| `POST /v1/knowledge-bases/:kb/sources` (form field `file`) | Adds a source |
+| `GET /v1/knowledge-bases/:kb/sources` and `…/sources/:id` | Lists sources; one source |
+| `POST …/sources/:id/retry`, `DELETE …/sources/:id` | Tries a failed source again; removes a source |
+| `GET …/sources/:id/events?after=` | Progress, as server-sent events |
+| `GET …/sources/:id/pages?from=&to=` | Page text |
+| `GET …/sources/:id/pages/:page/image`, `…/highlight?quote=` | The page image; where a quote stands on it |
+| `POST /v1/knowledge-bases/:kb/search` `{query, sources?, deadlineMs?}` | The packed context |
+| `POST /v1/knowledge-bases/:kb/quote-checks` `{quotes}` | The quote check alone |
+| `POST /v1/knowledge-bases/:kb/runs` `{question, key, …}` | Starts an ask |
+| `GET /v1/runs/:id`, `GET /v1/runs/:id/events?after=` | A run; its events |
+| `DELETE /v1/knowledge-bases/:kb` | Removes a knowledge base |
+| `GET /v1/profile`, `GET /health` | The answer profile; a liveness check without a key |
+
+## The measured profile
+
+`ask` and `search` use one fixed profile, `rag-max-1` ([`packages/core/src/profile.ts`](packages/core/src/profile.ts)):
+
+1. Dense search (Qwen3 embeddings in pgvector) and keyword search (Postgres full-text search with rare terms weighted up), joined by reciprocal rank fusion.
+2. The Qwen3 reranker over the top 30, then the packed context: the best passages with their parent groups, up to 8,000 tokens.
+3. An answer from Claude Sonnet 5.5 as claims with exact quotes. Each quote is compared with its page. Failed quotes get one repair call.
+4. While the answer lacks something, a planner (Gemini 3.5 Flash) picks what to fetch next: more searches, pages to read, page images to look at. Up to 4 rounds.
+5. Key pages: a small model keeps only the cited pages that the answer rests on.
+6. Verify: Gemini 4 Argon reads the images of those pages again. When they show another value, its answer replaces the first one.
+
+Every answer carries the profile's id and hash, and a list of departures. An empty list means the measured pipeline, unchanged. Two options depart from it and are off by default: `bestEffort` (never "not found"; for benchmarks that give nothing for it) and `answerModel`.
+
+A change to a prompt or a setting changes the hash, and a test fails until the new hash is written down on purpose. Do that only together with a new measurement.
+
+## How the code is laid out
+
+```
+packages/
+  client/   rag-max-client: the interface, the HTTP client, the model tools
+  core/     the modules and the in-process adapter (createRag)
+    models/     the port to the model provider: OpenRouter and a fake; the ledger of every call
+    reading/    PDF to pages: text layer, which pages a vision model reads, the page reader
+    indexing/   chunking, the index build, keyword and vector lookup
+    retrieval/  the search policy: fusion, rerank, packed context, follow-up search
+    citations/  the quote check
+    answering/  the answer rules, the planner loop, key pages, verify
+    sources/    knowledge bases, source states, the worker
+    runs/       durable runs and the event journal
+  server/   the HTTP adapter, API keys and the process entry
+```
+
+The HTTP server and the client are adapters of one interface. The evals and the tests call the same interface in-process.
+
+## Tests
+
+```sh
+echo 'RAG_TEST_DATABASE_URL=postgres://rag:password@127.0.0.1:5432/rag_max_test' > .env.test
+bun test
+bun run typecheck
+```
+
+The tests need a Postgres database with pgvector that they may empty. They use the fake models, so they call no network and cost nothing. `packages/server/tests/contract.test.ts` runs one suite through both the in-process and the HTTP adapter.
+
+## Not here yet
+
+- A measurement of this repository against the playground's result. Until it is done, "the same pipeline" is a claim about the code, not a measured number.
+- An MCP adapter.
+- File formats other than PDF.

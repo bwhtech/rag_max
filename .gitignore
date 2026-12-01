@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+*.log
+# Benchmark data is CC BY-NC and stays out of git.
+evals/madqa/
+evals/financebench/
+evals/out/
