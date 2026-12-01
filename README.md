@@ -2,7 +2,7 @@
 
 RAG Max answers questions from PDF documents and shows where each answer comes from. It runs as one server process with its own Postgres database. Other applications use it over HTTP.
 
-The answer pipeline is the one that scored 93.4% accuracy and 85.0 page F1 on the [MADQA](https://huggingface.co/spaces/OpenDataLab/MADQA) benchmark on 30 November 2026. It was developed in the `rag-playground` repository and moved here.
+The answer pipeline is the one that scored 93.4% accuracy and 85.0 page F1 on the [MADQA](https://huggingface.co/spaces/OpenDataLab/MADQA) benchmark on 30 November 2026. It was developed in the `rag-playground` repository and moved here. A run of the check set here on 1 December 2026 gave the same result within the noise between two runs ([evals/README.md](evals/README.md)).
 
 ## What it does
 
@@ -175,6 +175,5 @@ An application outside this repository that uses the built client (Ponder Chat, 
 
 ## Not here yet
 
-- A measurement of this repository against the playground's result. Until it is done, "the same pipeline" is a claim about the code, not a measured number.
 - An MCP adapter.
 - File formats other than PDF.
