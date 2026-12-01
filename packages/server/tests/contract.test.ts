@@ -235,6 +235,9 @@ for (const name of ["in-process", "http"]) {
       expect(read.output.pages[0].text).toContain("Economy class")
       const viewed = await tools.view_page.execute({ source_id: handbook.id, page: 1 }, { toolCallId: "call-5" })
       expect(viewed.output.base64.startsWith("/9j/")).toBe(true)
+      const missing = await tools.ask_sources.execute({ question: "What is the boiling point of tungsten?" }, { toolCallId: "call-6" })
+      expect(missing.output.answer.found).toBe(false)
+      expect(missing.completesReply).toBe(false)
     })
 
     test("tools limited to some sources cannot reach another source", async () => {

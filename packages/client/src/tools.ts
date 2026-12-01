@@ -18,8 +18,9 @@ export type SourceToolCall = {
 export type SourceToolResult<Output = unknown> = {
   /** What the model gets back. */
   output: Output
-  /** True for ask_sources: its answer is complete and checked. Show it to the person as it is and end the reply;
-   * do not let the model write it again. */
+  /** True when ask_sources found an answer: it is complete and checked. Show it to the person as it is and end the
+   * reply; do not let the model write it again. False for "not found": the model then goes on, and can say so, search
+   * in another way or use its other tools. */
   completesReply: boolean
   /** What the call cost. null when it called no model. */
   usage: Usage | null
@@ -81,15 +82,16 @@ export function sourceTools(kb: KnowledgeBase, options: SourceToolOptions): Sour
       description:
         "Answers a question from the person's sources (their uploaded documents). Returns a finished answer with citations; every quote was " +
         "checked against its page. Use it for any question the sources may answer. This tool does not see the conversation: write `question` as " +
-        "one complete question that stands alone, with the names, dates and documents that earlier messages established. The answer is shown to " +
-        "the person as it is, so do not repeat or rewrite it.",
+        "one complete question that stands alone, with the names, dates and documents that earlier messages established. An answer that is found " +
+        "is shown to the person as it is, with its citations, and ends your reply. When the result says `found: false`, the sources do not hold " +
+        "the answer: say so, and do not answer from your own knowledge as if it came from the sources.",
       inputSchema: object({ question: { type: "string", description: "The full question, understandable without the conversation." } }, ["question"]),
       async execute(input, call) {
         const question = need((input as { question?: unknown })?.question, "question")
         const run = await kb.ask(question, { key: `${options.turnKey}/${call.toolCallId}`, sources: allowed, answerModel: options.answerModel, maxUsd: options.maxUsd })
         for await (const event of run.events()) {
           call.onRunEvent?.(event, run)
-          if (event.type === "final") return { output: { ...event.result, runId: run.id }, completesReply: true, usage: event.result.usage, runId: run.id }
+          if (event.type === "final") return { output: { ...event.result, runId: run.id }, completesReply: event.result.answer.found, usage: event.result.usage, runId: run.id }
           if (event.type === "failed") throw new RagError(event.error)
         }
         throw new RagError({ code: "internal", message: `Run ${run.id} ended without a result.`, retryable: false })

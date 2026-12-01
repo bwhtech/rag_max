@@ -96,7 +96,7 @@ if (result.completesReply) show(result.output.answer)   // show the answer as it
 
 The application's code chooses the knowledge base and, when wanted, a list of sources. The model can narrow a call to one of them and can never reach another.
 
-`ask_sources` returns the measured answer; show it as it is. `search_sources` returns passages for work where the application's own model writes: a summary, a comparison, a draft.
+`ask_sources` returns the measured answer. When it found one, `completesReply` is true: show the answer as it is and end the reply. When the answer is "not found", the model goes on and can say so or use its other tools. `search_sources` returns passages for work where the application's own model writes: a summary, a comparison, a draft.
 
 ### HTTP
 
