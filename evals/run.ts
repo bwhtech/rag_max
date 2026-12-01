@@ -78,6 +78,8 @@ async function ask(item: Case) {
     id: item.id,
     category: item.category,
     answerable: item.answerable,
+    // The playground's own judge gave this field. The benchmark's scorer keeps it beside its own verdict.
+    verdict: "unjudged",
     abstain: !answer.found,
     answer: answer.text,
     // Where the answer points: its key pages when the run picked them, else every validly cited page.
