@@ -70,7 +70,8 @@ const { context } = await kb.search("annual leave for part-time staff", { deadli
 const run = await kb.ask("How many days of annual leave do part-time staff get?", { key: `${replyId}/${toolCallId}` })
 for await (const event of run.events()) {
   if (event.type === "draft") show(event.text)          // the answer while it is written
-  if (event.type === "final") show(event.result.answer) // the checked answer, with citations
+  if (event.type === "checked") show(event.answer)      // quotes checked; the second read of the pages still runs
+  if (event.type === "final") show(event.result.answer) // the answer to keep, with citations
 }
 ```
 

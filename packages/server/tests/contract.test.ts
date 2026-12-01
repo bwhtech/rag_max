@@ -129,6 +129,10 @@ for (const name of ["in-process", "http"]) {
       const events = await collect(run.events())
       expect(events.map((event) => event.seq)).toEqual(events.map((_, i) => i + 1))
       expect(events.filter((event) => event.type === "draft").length).toBeGreaterThan(0)
+      // The checked answer comes once, before the verify step and the final answer.
+      const checked = events.filter((event) => event.type === "checked")
+      expect(checked).toHaveLength(1)
+      expect(events.findIndex((event) => event.type === "checked")).toBeLessThan(events.findIndex((event) => event.type === "step" && event.step.name === "Verify"))
       expect(events.filter((event) => event.type === "final" || event.type === "failed")).toHaveLength(1)
       const final = events.at(-1) as Extract<RunEvent, { type: "final" }>
       expect(final.type).toBe("final")
@@ -138,6 +142,7 @@ for (const name of ["in-process", "http"]) {
       expect(answer.claims[0].citations[0]).toMatchObject({ sourceId: handbook.id, page: 1, valid: true, evidence: "text" })
       expect(answer.keyPages).toEqual([{ sourceId: handbook.id, sourceName: "handbook.pdf", page: 1 }])
       expect(answer.verification).toMatchObject({ verdict: "same", revisedFrom: null })
+      expect(checked[0]).toMatchObject({ answer: { found: true, text: answer.text, claims: answer.claims, keyPages: answer.keyPages, verification: null } })
       expect(profile).toEqual({ id: "rag-max-1", hash: manifest.hash, departures: [] })
       expect(execution).toBe("complete")
       expect(usage.calls).toBeGreaterThanOrEqual(4)
@@ -173,6 +178,7 @@ for (const name of ["in-process", "http"]) {
       expect(result.answer.claims).toEqual([])
       expect(result.answer.keyPages).toBeNull()
       expect(result.answer.verification).toBeNull()
+      expect((await collect(rag().run((await kb().ask("What is the boiling point of tungsten?", { key: "tungsten" })).id).events())).some((event) => event.type === "checked")).toBe(false)
     })
 
     test("options that leave the measured profile are recorded as departures", async () => {

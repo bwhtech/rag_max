@@ -18,6 +18,8 @@ export type AskInput = {
   tracer: Tracer
   /** Gets the answer text while it is written. Each call replaces the text of the call before. */
   onDraft: (text: string) => void
+  /** Gets the answer once its quotes are checked, before the verify step. Called at most once, for a found answer. */
+  onChecked: (answer: Answer) => void
   /** Asked before each step after the first answer. True: start no further step (the run has reached its cost limit). */
   stop: () => Promise<boolean>
 }
@@ -76,6 +78,8 @@ export async function answerQuestion(input: AskInput): Promise<AskOutput> {
 
   let verification: Verification | null = null
   if (!result.abstain && !(await stopped("verify"))) {
+    // The verify step is the slowest step after the answer and seldom changes it: the caller can show this answer now.
+    input.onChecked({ found: true, text: result.answer, claims: result.claims, missing: needs, keyPages: picked, verification: null, errors: result.errors })
     const cited = picked ?? citedPages(result)
     const verdict = await tracer.step("Verify", async (step) => {
       const verdict = await verify(step, question, result.answer, cited)

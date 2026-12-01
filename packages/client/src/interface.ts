@@ -168,11 +168,16 @@ export type RunStatus = "queued" | "running" | "done" | "failed"
  * - "step": progress. A later event with the same `step.id` replaces the earlier one.
  * - "draft": the answer text while it is written, before its quotes are checked. Each draft replaces the last one.
  *   A run can start a new draft from the beginning when it answers again.
+ * - "checked": the answer with its quotes checked, before the verify step reads the page images again. Sent once,
+ *   and only for an answer that was found. The verify step takes several seconds and seldom changes the answer, so
+ *   a consumer can show this answer now. "final" follows and is the answer to keep: it is the same answer with its
+ *   verification, or the corrected one.
  * - "final" or "failed": exactly one of them ends the run. */
 export type RunEvent = { seq: number; at: string } & RunEventBody
 export type RunEventBody =
   | { type: "step"; step: TraceStep }
   | { type: "draft"; text: string }
+  | { type: "checked"; answer: Answer }
   | { type: "final"; result: AnswerResult }
   | { type: "failed"; error: RagErrorData }
 

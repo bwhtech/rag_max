@@ -148,6 +148,7 @@ async function execute(runId: string, input: Input) {
           bestEffort: input.bestEffort,
           tracer,
           onDraft: (text) => emit({ type: "draft", text }),
+          onChecked: (answer) => emit({ type: "checked", answer }),
           stop: async () => input.maxUsd !== null && (await spentBy(operation(runId))) >= input.maxUsd,
         })
       : { answer: { found: false, text: "This knowledge base has no source that is ready.", claims: [], missing: [], keyPages: null, verification: null, errors: [] }, partialReason: null }
