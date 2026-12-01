@@ -135,7 +135,11 @@ A change to a prompt or a setting changes the hash, and a test fails until the n
 
 ## How the code is laid out
 
+The repository is a [Turborepo](https://turborepo.com) with Bun workspaces:
+
 ```
+apps/
+  server/   the HTTP adapter, API keys and the process entry
 packages/
   client/   rag-max-client: the interface, the HTTP client, the model tools
   core/     the modules and the in-process adapter (createRag)
@@ -147,20 +151,27 @@ packages/
     answering/  the answer rules, the planner loop, key pages, verify
     sources/    knowledge bases, source states, the worker
     runs/       durable runs and the event journal
-  server/   the HTTP adapter, API keys and the process entry
+evals/      the eval runner and the playground importer
 ```
 
 The HTTP server and the client are adapters of one interface. The evals and the tests call the same interface in-process.
 
-## Tests
+A new client of RAG Max (for example a Python client or an MCP adapter) goes in `packages/` when other code imports it, and in `apps/` when it runs as a process. Give it the scripts `build`, `typecheck` and `test` that apply to it, and Turborepo runs them with the others.
+
+## Build, check and test
 
 ```sh
 echo 'RAG_TEST_DATABASE_URL=postgres://rag:password@127.0.0.1:5432/rag_max_test' > .env.test
-bun test
-bun run typecheck
+bun run check       # build, typecheck and test every package
+bun run build       # only the client's dist/
+bun run dev         # the server in watch mode, and the client's dist/ in watch mode
 ```
 
-The tests need a Postgres database with pgvector that they may empty. They use the fake models, so they call no network and cost nothing. `packages/server/tests/contract.test.ts` runs one suite through both the in-process and the HTTP adapter.
+Turborepo keeps the result of each task in `.turbo/` and runs a task again only when its files change. To run the tasks of one package, add a filter: `bun run test --filter=rag-max-core`.
+
+The tests need a Postgres database with pgvector that they may empty. They use the fake models, so they call no network and cost nothing. The core and server tests share that database, so the server tests start after the core tests. `apps/server/tests/contract.test.ts` runs one suite through both the in-process and the HTTP adapter.
+
+An application outside this repository that uses the built client (Ponder Chat, for one) needs `packages/client/dist/`. Run `bun run build` after a change to the client, or keep `bun run dev` running.
 
 ## Not here yet
 

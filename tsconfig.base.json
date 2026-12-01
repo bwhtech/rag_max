@@ -12,6 +12,5 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "noFallthroughCasesInSwitch": true
-  },
-  "include": ["packages/core/src", "packages/core/tests", "packages/server/src", "packages/server/tests", "evals"]
+  }
 }

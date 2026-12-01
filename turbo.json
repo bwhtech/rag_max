@@ -1,0 +1,26 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.test.ts"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"]
+    },
+    "test": {
+      // The core and server tests share one test database and empty it, so they must not run at one time.
+      // The server depends on core, so this runs the core tests first.
+      "dependsOn": ["^test"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/test-setup.ts"]
+    },
+    // The server in watch mode, and the client's dist in watch mode for apps that use the built client.
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["RAG_*", "OPENROUTER_*"]
+    }
+  }
+}

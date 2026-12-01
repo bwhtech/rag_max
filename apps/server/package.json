@@ -1,0 +1,20 @@
+{
+  "name": "rag-max-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "hono": "4.13.19",
+    "rag-max-client": "workspace:*",
+    "rag-max-core": "workspace:*"
+  },
+  "scripts": {
+    "dev": "cd ../.. && bun --watch apps/server/src/main.ts",
+    "start": "cd ../.. && bun apps/server/src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  }
+}

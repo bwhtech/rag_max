@@ -19,7 +19,7 @@ export async function createKey(name: string, knowledgeBases: string[] | null) {
   return { id: row.id as string, key }
 }
 
-// The command line: bun packages/server/src/keys.ts create <name> [--kb a,b] [--out <file>] | list | revoke <id>
+// The command line: bun apps/server/src/keys.ts create <name> [--kb a,b] [--out <file>] | list | revoke <id>
 if (import.meta.main) {
   await migrate()
   const [command, ...rest] = process.argv.slice(2)

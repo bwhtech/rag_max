@@ -6,5 +6,8 @@
   "dependencies": {
     "rag-max-client": "workspace:*",
     "rag-max-core": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
   }
 }

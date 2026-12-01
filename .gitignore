@@ -9,3 +9,4 @@ data/
 evals/madqa/
 evals/financebench/
 evals/out/
+.turbo/

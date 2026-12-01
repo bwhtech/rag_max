@@ -14,5 +14,9 @@
     "mupdf": "1.28.6",
     "rag-max-client": "workspace:*",
     "zod": "4.6.7"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   }
 }
