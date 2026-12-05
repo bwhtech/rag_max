@@ -1,4 +1,4 @@
-import type { Passage } from "rag-max-client"
+import type { Passage } from "@ragmax/client"
 import { candidate, denseSearch, fuse, keywordSearch, shortSourcePassages, type PassageRow } from "../indexing/lookup"
 import { models, QUERY_INSTRUCTION } from "../models"
 import { PROFILE } from "../profile"

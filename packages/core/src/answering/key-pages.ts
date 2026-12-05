@@ -1,4 +1,4 @@
-import type { Claim, PageRef, Passage } from "rag-max-client"
+import type { Claim, PageRef, Passage } from "@ragmax/client"
 import { models } from "../models"
 import { PROFILE } from "../profile"
 import type { StepHandle } from "../tracer"

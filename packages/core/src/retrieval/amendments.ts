@@ -1,4 +1,4 @@
-import type { Passage } from "rag-max-client"
+import type { Passage } from "@ragmax/client"
 import { sql } from "../db"
 import type { PassageRow } from "../indexing/lookup"
 import { toPassage } from "./pack"

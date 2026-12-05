@@ -11,35 +11,35 @@
       },
     },
     "apps/server": {
-      "name": "rag-max-server",
+      "name": "@ragmax/server",
       "version": "0.1.0",
       "dependencies": {
+        "@ragmax/client": "workspace:*",
+        "@ragmax/core": "workspace:*",
         "hono": "4.13.19",
-        "rag-max-client": "workspace:*",
-        "rag-max-core": "workspace:*",
       },
     },
     "evals": {
-      "name": "rag-max-evals",
+      "name": "@ragmax/evals",
       "version": "0.1.0",
       "dependencies": {
-        "rag-max-client": "workspace:*",
-        "rag-max-core": "workspace:*",
+        "@ragmax/client": "workspace:*",
+        "@ragmax/core": "workspace:*",
       },
     },
     "packages/client": {
-      "name": "rag-max-client",
+      "name": "@ragmax/client",
       "version": "0.1.0",
     },
     "packages/core": {
-      "name": "rag-max-core",
+      "name": "@ragmax/core",
       "version": "0.1.0",
       "dependencies": {
         "@openrouter/ai-sdk-provider": "3.1.0",
+        "@ragmax/client": "workspace:*",
         "ai": "7.0.179",
         "gpt-tokenizer": "4.1.2",
         "mupdf": "1.28.6",
-        "rag-max-client": "workspace:*",
         "zod": "4.6.7",
       },
     },
@@ -52,6 +52,14 @@
     "@ai-sdk/provider-utils": ["@ai-sdk/provider-utils@5.0.83", "", { "dependencies": { "@ai-sdk/provider": "4.0.39", "@standard-schema/spec": "^1.1.0", "@workflow/serde": "4.1.0", "eventsource-parser": "^3.0.8" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-5lInsmNnh64eKi2L3fQjPy5VnV2y69lwyGnZ3vfz82Tlkgy8pWsvYueUrSJGxi8gXOM67jB9tN7LtDjjEFsNLQ=="],
 
     "@openrouter/ai-sdk-provider": ["@openrouter/ai-sdk-provider@3.1.0", "", { "peerDependencies": { "ai": "^7.0.0", "zod": "^3.25.76 || ^4.1.8" } }, "sha512-BQy1TA9fKrh47s9ivsO6FY5QimN7GUF0i8Qon3pkxQclEgShso0dClpcWn8OIyPLEZZPFaFKgI8TW4S/O0p0Dw=="],
+
+    "@ragmax/client": ["@ragmax/client@workspace:packages/client"],
+
+    "@ragmax/core": ["@ragmax/core@workspace:packages/core"],
+
+    "@ragmax/evals": ["@ragmax/evals@workspace:evals"],
+
+    "@ragmax/server": ["@ragmax/server@workspace:apps/server"],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
@@ -88,14 +96,6 @@
     "json-schema": ["json-schema@0.4.0", "", {}, "sha512-es94M3nTIfsEPisRafak+HDLfHXnKBhV3vU5eqPcS3flIWqcxJWgXHXiey3YrpaNsanY5ei1VoYEbOzijuq9BA=="],
 
     "mupdf": ["mupdf@1.28.6", "", {}, "sha512-LsNqk3a9TNJGjJKWVOUK1YMlWJNxFh8bIf+SSxGI+A+WXDlkwc4R2PW/n1qINb4YpqZfOazjPdRqw95WpmCrfw=="],
-
-    "rag-max-client": ["rag-max-client@workspace:packages/client"],
-
-    "rag-max-core": ["rag-max-core@workspace:packages/core"],
-
-    "rag-max-evals": ["rag-max-evals@workspace:evals"],
-
-    "rag-max-server": ["rag-max-server@workspace:apps/server"],
 
     "turbo": ["turbo@2.11.13", "", { "optionalDependencies": { "@turbo/darwin-64": "2.11.13", "@turbo/darwin-arm64": "2.11.13", "@turbo/linux-64": "2.11.13", "@turbo/linux-arm64": "2.11.13", "@turbo/windows-64": "2.11.13", "@turbo/windows-arm64": "2.11.13" }, "bin": { "turbo": "bin/turbo" } }, "sha512-2EZ8StW6tqaj71HGF60oUOmJrPQHidmZ5dcwv2VORofya9JthVrfZhxbzRMx/QxjPwYi754i2h5RFsZSDzpnaQ=="],
 

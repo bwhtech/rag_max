@@ -1,7 +1,7 @@
-import type { TraceStep } from "rag-max-client"
+import type { TraceStep } from "@ragmax/client"
 import { addUsage, emptyUsage, type CallUsage } from "./models/port"
 import type { Candidate } from "./indexing/lookup"
-import type { Passage } from "rag-max-client"
+import type { Passage } from "@ragmax/client"
 
 /** What a step looked at, for a full trace. */
 export type StepDetail =

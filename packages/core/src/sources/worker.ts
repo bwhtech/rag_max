@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs"
-import { RagError } from "rag-max-client"
+import { RagError } from "@ragmax/client"
 import { config, paths } from "../config"
 import { sql } from "../db"
 import { buildIndex } from "../indexing/build"

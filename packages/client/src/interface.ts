@@ -1,5 +1,5 @@
 // The interface of the RAG Max server. Every adapter satisfies it: the HTTP client in this package, and the
-// in-process adapter in rag-max-core that the evals and tests use.
+// in-process adapter in @ragmax/core that the evals and tests use.
 //
 // Words used here:
 // - Knowledge base: a named set of sources. The consumer chooses its id.

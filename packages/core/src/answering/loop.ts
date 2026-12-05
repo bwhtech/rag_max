@@ -1,4 +1,4 @@
-import type { Answer, PageRef, Passage, Verification } from "rag-max-client"
+import type { Answer, PageRef, Passage, Verification } from "@ragmax/client"
 import { paths } from "../config"
 import { pagePassages } from "../indexing/lookup"
 import { firstSearch, followUpSearch, type SearchScope } from "../retrieval/search"

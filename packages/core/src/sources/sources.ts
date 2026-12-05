@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs"
 import { dirname } from "node:path"
-import { RagError, type Page, type Rect, type Source, type SourceEvent, type SourceEventBody, type SourceFile, type Usage } from "rag-max-client"
+import { RagError, type Page, type Rect, type Source, type SourceEvent, type SourceEventBody, type SourceFile, type Usage } from "@ragmax/client"
 import { paths } from "../config"
 import { sql } from "../db"
 import { NO_USAGE, usageOf, usageOfMany } from "../models/usage"

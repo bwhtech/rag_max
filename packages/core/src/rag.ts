@@ -1,4 +1,4 @@
-import { RagError, type AnswerResult, type KnowledgeBase, type Rag, type Run, type RunEvent, type SearchResult, type SourceEvent } from "rag-max-client"
+import { RagError, type AnswerResult, type KnowledgeBase, type Rag, type Run, type RunEvent, type SearchResult, type SourceEvent } from "@ragmax/client"
 import { checkQuotes } from "./citations/quotes"
 import { profile } from "./manifest"
 import { NO_USAGE, usageOf, withOperation } from "./models/usage"

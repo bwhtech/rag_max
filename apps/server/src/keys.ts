@@ -1,5 +1,5 @@
 import { chmodSync, writeFileSync } from "node:fs"
-import { migrate, sql } from "rag-max-core"
+import { migrate, sql } from "@ragmax/core"
 
 /** API keys. A key gives access to some knowledge bases, or to all. Only its hash is stored. */
 

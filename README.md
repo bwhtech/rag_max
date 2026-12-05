@@ -54,10 +54,10 @@ The server knows keys and knowledge bases. It does not know people: the applicat
 
 ## Use it from an application
 
-`packages/client` is `rag-max-client`: the interface as TypeScript types, an HTTP client with no dependencies, and tools for an application's model.
+`packages/client` is `@ragmax/client`: the interface as TypeScript types, an HTTP client with no dependencies, and tools for an application's model.
 
 ```ts
-import { createRagClient } from "rag-max-client"
+import { createRagClient } from "@ragmax/client"
 
 const rag = createRagClient({ url: "http://127.0.0.1:4980", apiKey })
 const kb = rag.knowledgeBase("workspace-42")           // created when its first source is added
@@ -86,7 +86,7 @@ Read [`packages/client/src/interface.ts`](packages/client/src/interface.ts) for 
 ### Tools for a model
 
 ```ts
-import { sourceTools } from "rag-max-client"
+import { sourceTools } from "@ragmax/client"
 
 const tools = sourceTools(kb, { turnKey: replyId })
 // ask_sources, search_sources, read_pages, view_page, list_sources:
@@ -141,7 +141,7 @@ The repository is a [Turborepo](https://turborepo.com) with Bun workspaces:
 apps/
   server/   the HTTP adapter, API keys and the process entry
 packages/
-  client/   rag-max-client: the interface, the HTTP client, the model tools
+  client/   @ragmax/client: the interface, the HTTP client, the model tools
   core/     the modules and the in-process adapter (createRag)
     models/     the port to the model provider: OpenRouter and a fake; the ledger of every call
     reading/    PDF to pages: text layer, which pages a vision model reads, the page reader
@@ -167,7 +167,7 @@ bun run build       # only the client's dist/
 bun run dev         # the server in watch mode, and the client's dist/ in watch mode
 ```
 
-Turborepo keeps the result of each task in `.turbo/` and runs a task again only when its files change. To run the tasks of one package, add a filter: `bun run test --filter=rag-max-core`.
+Turborepo keeps the result of each task in `.turbo/` and runs a task again only when its files change. To run the tasks of one package, add a filter: `bun run test --filter=@ragmax/core`.
 
 The tests need a Postgres database with pgvector that they may empty. They use the fake models, so they call no network and cost nothing. The core and server tests share that database, so the server tests start after the core tests. `apps/server/tests/contract.test.ts` runs one suite through both the in-process and the HTTP adapter.
 

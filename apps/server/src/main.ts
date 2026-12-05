@@ -1,5 +1,5 @@
 import { existsSync, unlinkSync } from "node:fs"
-import { config, PROFILE, start } from "rag-max-core"
+import { config, PROFILE, start } from "@ragmax/core"
 import { createApp } from "./http"
 
 // The RAG Max server: one process with its own Postgres database. See README.md for the settings.

@@ -1,4 +1,4 @@
-import type { Citation, Claim, Passage } from "rag-max-client"
+import type { Citation, Claim, Passage } from "@ragmax/client"
 import { z } from "zod"
 import { quoteFound } from "../citations/quotes"
 import { models } from "../models"

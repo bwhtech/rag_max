@@ -1,4 +1,4 @@
-import type { Passage, QuoteInput, QuoteVerdict } from "rag-max-client"
+import type { Passage, QuoteInput, QuoteVerdict } from "@ragmax/client"
 import { pagePassages } from "../indexing/lookup"
 import { normalizeQuote } from "../text"
 

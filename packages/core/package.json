@@ -1,5 +1,5 @@
 {
-  "name": "rag-max-core",
+  "name": "@ragmax/core",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -12,7 +12,7 @@
     "ai": "7.0.179",
     "gpt-tokenizer": "4.1.2",
     "mupdf": "1.28.6",
-    "rag-max-client": "workspace:*",
+    "@ragmax/client": "workspace:*",
     "zod": "4.6.7"
   },
   "scripts": {

@@ -1,5 +1,5 @@
 {
-  "name": "rag-max-client",
+  "name": "@ragmax/client",
   "version": "0.1.0",
   "description": "The interface of the RAG Max server, a typed HTTP client for it, and tools for a consumer's model.",
   "type": "module",

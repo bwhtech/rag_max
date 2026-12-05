@@ -1,4 +1,4 @@
-// rag-max-core: the modules of the RAG Max server and its in-process adapter.
+// @ragmax/core: the modules of the RAG Max server and its in-process adapter.
 import { migrate } from "./db"
 import { recover } from "./runs/runs"
 import { worker } from "./sources/worker"

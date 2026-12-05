@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks"
-import { RagError, type Usage } from "rag-max-client"
+import { RagError, type Usage } from "@ragmax/client"
 import { config } from "../config"
 import { sql } from "../db"
 import type { CallUsage } from "./port"

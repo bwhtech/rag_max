@@ -1,4 +1,4 @@
-import type { Profile } from "rag-max-client"
+import type { Profile } from "@ragmax/client"
 import { ANSWER_SYSTEM, FORCE_NOTE, IMAGE_NOTE } from "./answering/answer"
 import { KEY_PAGES_SYSTEM } from "./answering/key-pages"
 import { PLAN_SYSTEM } from "./answering/planner"

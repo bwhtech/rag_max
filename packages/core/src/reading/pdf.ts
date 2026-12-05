@@ -1,5 +1,5 @@
 import * as mupdf from "mupdf"
-import type { Rect } from "rag-max-client"
+import type { Rect } from "@ragmax/client"
 
 export type ExtractedPage = { page: number; text: string; markdown: string; width: number; height: number }
 /** What a page is made of, measured without any model call. Image shares are of the page area, capped at 1. */

@@ -1,11 +1,11 @@
 {
-  "name": "rag-max-evals",
+  "name": "@ragmax/evals",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "dependencies": {
-    "rag-max-client": "workspace:*",
-    "rag-max-core": "workspace:*"
+    "@ragmax/client": "workspace:*",
+    "@ragmax/core": "workspace:*"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

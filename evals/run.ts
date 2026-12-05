@@ -13,8 +13,8 @@
 // The saved fields have the names of the playground's eval files, so its scorers read them unchanged
 // (madqa-scripts/score.py): id, answer, abstain, cited, allCited, retrieved, followUps, error.
 import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import type { AnswerResult, Passage, RunEvent, TraceStep } from "rag-max-client"
-import { createRag, manifest, PROFILE, start, worker } from "rag-max-core"
+import type { AnswerResult, Passage, RunEvent, TraceStep } from "@ragmax/client"
+import { createRag, manifest, PROFILE, start, worker } from "@ragmax/core"
 
 const [knowledgeBase, questionsFile, outFile] = process.argv.slice(2)
 if (!knowledgeBase || !questionsFile || !outFile) {

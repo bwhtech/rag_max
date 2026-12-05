@@ -1,4 +1,4 @@
-import type { PageRef } from "rag-max-client"
+import type { PageRef } from "@ragmax/client"
 import { z } from "zod"
 import { paths } from "../config"
 import { sql } from "../db"

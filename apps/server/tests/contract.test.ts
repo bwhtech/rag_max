@@ -1,10 +1,10 @@
-// The contract of the interface, run through both adapters: in-process (rag-max-core) and HTTP (the server and the
+// The contract of the interface, run through both adapters: in-process (@ragmax/core) and HTTP (the server and the
 // client package). A consumer sees the same behaviour through either. The models are the fake adapter, so the suite
 // calls no network and costs nothing.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { createRagClient, RagError, sourceTools, type Rag, type RunEvent, type Source } from "rag-max-client"
-import { createRag, fakeModels, manifest, sql, start, worker } from "rag-max-core"
-import { makePdf } from "rag-max-core/testing"
+import { createRagClient, RagError, sourceTools, type Rag, type RunEvent, type Source } from "@ragmax/client"
+import { createRag, fakeModels, manifest, sql, start, worker } from "@ragmax/core"
+import { makePdf } from "@ragmax/core/testing"
 import { createApp, createKey } from "../src"
 
 const HANDBOOK = makePdf([

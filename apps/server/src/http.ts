@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono"
 import { streamSSE } from "hono/streaming"
-import { RagError, type AskCall, type Rag, type RagErrorCode } from "rag-max-client"
-import { config, createRag, PROFILE } from "rag-max-core"
+import { RagError, type AskCall, type Rag, type RagErrorCode } from "@ragmax/client"
+import { config, createRag, PROFILE } from "@ragmax/core"
 import { accessOf } from "./keys"
 
 /** The HTTP adapter: each route translates a request into one call of the interface and its result back.

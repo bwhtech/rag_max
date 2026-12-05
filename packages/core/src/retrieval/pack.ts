@@ -1,4 +1,4 @@
-import type { Passage } from "rag-max-client"
+import type { Passage } from "@ragmax/client"
 import { parentPassages, passagesById, type PassageRow } from "../indexing/lookup"
 import { continues, endsCleanly } from "../text"
 

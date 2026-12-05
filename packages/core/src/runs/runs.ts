@@ -1,4 +1,4 @@
-import { RagError, type AnswerResult, type AskCall, type ProfileStamp, type RagErrorData, type RunEvent, type RunEventBody, type RunSnapshot } from "rag-max-client"
+import { RagError, type AnswerResult, type AskCall, type ProfileStamp, type RagErrorData, type RunEvent, type RunEventBody, type RunSnapshot } from "@ragmax/client"
 import { answerQuestion } from "../answering/loop"
 import { config } from "../config"
 import { sql } from "../db"
