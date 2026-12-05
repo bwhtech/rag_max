@@ -15,7 +15,7 @@ Production: the Ponder Chat VM (`chat.bwh.tech`), with Ponder's OpenRouter key.
 
 ```sh
 scp deploy/provision.sh deploy@<host>:
-ssh deploy@<host> 'OPENROUTER_KEY_FROM=/etc/ponder-chat/env sudo -E bash provision.sh'
+ssh deploy@<host> 'sudo OPENROUTER_KEY_FROM=/etc/ponder-chat/env bash provision.sh'
 deploy/deploy.sh deploy@<host>
 # A key for the app, written where only root can read it:
 ssh deploy@<host> 'cd /srv/rag-max/current && sudo -u rag-max bash -c "set -a; . /etc/rag-max/env; bun apps/server/src/keys.ts create ponder" '

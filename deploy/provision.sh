@@ -2,7 +2,7 @@
 # Sets up RAG Max on a server once, as root. It can run again: each step checks what is already there.
 # It needs PostgreSQL with pgvector on the same server.
 #
-#   OPENROUTER_KEY_FROM=/etc/ponder-chat/env sudo -E bash provision.sh
+#   sudo OPENROUTER_KEY_FROM=/etc/ponder-chat/env bash provision.sh
 #
 # OPENROUTER_KEY_FROM: a file with an OPENROUTER_API_KEY=... line, from which the key is copied.
 # Without it, write the key to /etc/rag-max/openrouter-key yourself.
