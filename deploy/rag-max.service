@@ -1,0 +1,24 @@
+[Unit]
+Description=RAG Max
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=rag-max
+Group=rag-max
+WorkingDirectory=/srv/rag-max/current
+EnvironmentFile=/etc/rag-max/env
+ExecStart=/usr/local/bin/bun apps/server/src/main.ts
+Restart=on-failure
+RestartSec=3
+# Keep room for the app that shares the machine: a huge PDF must not take all its memory.
+MemoryHigh=2G
+MemoryMax=3G
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/rag-max
+
+[Install]
+WantedBy=multi-user.target
