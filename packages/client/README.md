@@ -27,3 +27,7 @@ for await (const event of run.events()) {
 An ask is a durable run. The same key returns the same run and is never paid twice. After a disconnect, `run.events(lastSeq)` gives the rest.
 
 You need a RAG Max server and an API key for it. The package works in Node 20 or later, Bun, Deno and browsers.
+
+## License
+
+MIT. See [LICENSE](./LICENSE).

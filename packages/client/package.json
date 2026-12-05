@@ -2,7 +2,14 @@
   "name": "@ragmax/client",
   "version": "0.1.0",
   "description": "The interface of the RAG Max server, a typed HTTP client for it, and tools for a consumer's model.",
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bwhtech/rag_max.git",
+    "directory": "packages/client"
+  },
+  "homepage": "https://github.com/bwhtech/rag_max/tree/main/packages/client#readme",
+  "bugs": "https://github.com/bwhtech/rag_max/issues",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -15,7 +22,8 @@
   "files": [
     "dist",
     "src",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=20"
@@ -31,5 +39,8 @@
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepublishOnly": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
