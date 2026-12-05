@@ -1,0 +1,108 @@
+# Publishes @ragmax/client to npm when a tag such as client-v0.1.1 is pushed.
+# `bun run release:client` makes the tag. See "Release @ragmax/client" in README.md.
+#
+# npm trusted publishing gives the job a short-lived token through OIDC, so no npm token is
+# stored in GitHub. On npmjs.com, the package's trusted publisher names this file:
+# release-client.yml.
+name: Release client
+
+on:
+  push:
+    tags:
+      - "client-v*"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # to check out the repo
+      id-token: write # for npm trusted publishing
+    services:
+      # The core and server tests need a database with pgvector that they may empty.
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: rag
+          POSTGRES_PASSWORD: rag
+          POSTGRES_DB: rag_max_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rag -d rag_max_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RAG_TEST_DATABASE_URL: postgres://rag:rag@127.0.0.1:5432/rag_max_test
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false # never use a cache in a release build
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check that the tag matches the client's package.json
+        run: |
+          version="$(node -p 'require("./packages/client/package.json").version')"
+          if [ "client-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but packages/client/package.json has version $version."
+            exit 1
+          fi
+
+      - name: Build, typecheck and test
+        run: bun run check
+
+      - name: Publish to npm
+        working-directory: packages/client
+        run: |
+          name="$(node -p 'require("./package.json").name')"
+          version="$(node -p 'require("./package.json").version')"
+          # A version that is on npm already (such as one published by hand) is not published again.
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is on npm already. Nothing to publish."
+            exit 0
+          fi
+          # A prerelease, such as 0.2.0-beta.0, goes to the "next" tag, so "latest" stays stable.
+          case "$version" in
+            *-*) npm publish --ignore-scripts --tag next ;;
+            *) npm publish --ignore-scripts ;;
+          esac
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the GitHub release
+    steps:
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "The release $GITHUB_REF_NAME exists already."
+            exit 0
+          fi
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*-*) prerelease="--prerelease" ;; esac
+          # GitHub writes the notes from the commits and pull requests since the last client release.
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes $prerelease

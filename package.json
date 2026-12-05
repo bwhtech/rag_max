@@ -16,7 +16,8 @@
     "dev": "turbo run dev",
     "server": "bun apps/server/src/main.ts",
     "keys": "bun apps/server/src/keys.ts",
-    "eval": "bun evals/run.ts"
+    "eval": "bun evals/run.ts",
+    "release:client": "bun scripts/release-client.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

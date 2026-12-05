@@ -173,6 +173,38 @@ The tests need a Postgres database with pgvector that they may empty. They use t
 
 An application outside this repository that uses the built client (Ponder Chat, for one) needs `packages/client/dist/`. Run `bun run build` after a change to the client, or keep `bun run dev` running.
 
+## Release @ragmax/client
+
+A release has two parts. You choose the version on your computer. GitHub Actions checks the code and publishes it to npm.
+
+1. Check out `main` and pull the latest commits.
+2. Run `bun run release:client patch` (or `minor`, `major`, or a version such as `0.2.0-beta.0`).
+   - **patch** for fixes, **minor** for new features that do not break existing code, **major** for changes that break existing code.
+   - A prerelease, such as `0.2.0-beta.0`, goes to the `next` tag on npm. `latest` stays on the last stable version.
+
+The command runs `bun run check`, sets the version in `packages/client/package.json` and `bun.lock`, commits "Release @ragmax/client v0.1.1", tags `client-v0.1.1` and pushes both.
+
+The tag starts [the release workflow](.github/workflows/release-client.yml). It builds, typechecks and tests everything again (with a Postgres service for the tests), publishes the client to npm and creates a GitHub release.
+
+### How the workflow publishes
+
+The workflow uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers). npm gives the workflow a short-lived token for each run, so no npm token is stored in GitHub. npm also adds a provenance statement to each version, which links it to the commit and the workflow run.
+
+The package settings on npmjs.com hold the trusted publisher:
+
+| Field             | Value                  |
+| ----------------- | ---------------------- |
+| Publisher         | GitHub Actions         |
+| Organization      | `bwhtech`              |
+| Repository        | `rag_max`              |
+| Workflow filename | `release-client.yml`   |
+| Environment       | (empty)                |
+| Allowed actions   | Allow `npm publish`    |
+
+Without "Allow `npm publish`", the workflow can only stage a version, and each release waits for approval on npmjs.com. npm does not let you change these fields later: if you rename the workflow file, delete the trusted publisher on npmjs.com and add a new one.
+
+Version 0.1.0 was published by hand on 5 December 2026, because npm sets up a trusted publisher only for a package that exists. npm deletes a trusted publisher that has not published within 2 days of its creation; if that happens, add it again just before the next release. After the first publish from the workflow, set "Publishing access" to "Require two-factor authentication and disallow tokens".
+
 ## Not here yet
 
 - An MCP adapter.
