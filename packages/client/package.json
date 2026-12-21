@@ -1,6 +1,6 @@
 {
   "name": "@ragmax/client",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The interface of the RAG Max server, a typed HTTP client for it, and tools for a consumer's model.",
   "license": "MIT",
   "repository": {
