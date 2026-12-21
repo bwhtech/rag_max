@@ -26,7 +26,7 @@ export const VERIFY_SYSTEM =
   'Say "different" only when you can name where on the page the value stands. Return JSON {"verdict": "...", "answer": "...", "where": "..."}; ' +
   'for "same" and "unclear" leave "answer" empty.'
 
-const Schema = z.object({ verdict: z.enum(["same", "different", "unclear"]), answer: z.string().optional(), where: z.string().optional() })
+const Schema = z.object({ verdict: z.enum(["same", "different", "unclear"]), answer: z.string().nullish(), where: z.string().nullish() })
 
 export type Verdict = { verdict: "same" | "different" | "unclear" | "skipped"; answer: string; where: string; model: string; shown: PageRef[] }
 

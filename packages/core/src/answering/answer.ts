@@ -39,11 +39,11 @@ export type PageImage = { sourceId: string; page: number; base64: string }
 
 const AnswerSchema = z.object({
   /** Scratch space for arithmetic, written before the answer. Not shown. */
-  working: z.string().optional(),
+  working: z.string().nullish(),
   abstain: z.boolean(),
   answer: z.string(),
   claims: z.array(z.object({ text: z.string(), citations: z.array(z.object({ doc: z.string(), page: z.number(), quote: z.string() })) })),
-  needs: z.array(z.string()).optional(),
+  needs: z.array(z.string()).nullish(),
 })
 
 /** The short label ("D1") and the name of each source, as the prompts show them. */
