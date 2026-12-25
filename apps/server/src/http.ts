@@ -50,7 +50,7 @@ export function createApp() {
   v1.post("/knowledge-bases/:kb/sources", async (c) => {
     const base = kb(c)
     const file = (await c.req.parseBody()).file
-    if (!(file instanceof File)) throw new RagError({ code: "invalid", message: "Send the PDF as the form field `file`.", retryable: false })
+    if (!(file instanceof File)) throw new RagError({ code: "invalid", message: "Send the file as the form field `file`.", retryable: false })
     return c.json(await base.sources.add({ name: file.name, bytes: file }))
   })
   v1.get("/knowledge-bases/:kb/sources/:id", async (c) => c.json(await kb(c).sources.get(c.req.param("id"))))

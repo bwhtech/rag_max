@@ -8,10 +8,10 @@ import { withOperation } from "../models/usage"
 import { emptyUsage } from "../models/port"
 import { PROFILE } from "../profile"
 import { normalizeCard, readPageWithVision } from "../reading/page-reader"
-import { Pdf } from "../reading/pdf"
+import type { SourcePages } from "../reading/pdf"
 import { visionReason } from "../reading/vision-policy"
 import { numbersIn, pool } from "../text"
-import { emit, ended, getSource, operation, removed, removeFiles } from "./sources"
+import { emit, ended, getSource, openSource, operation, removed, removeFiles } from "./sources"
 
 const TICK_MS = 1500
 /** Reading is the first 80% of a source's progress, the index build the rest. */
@@ -100,7 +100,7 @@ async function ingest(id: string) {
 /** Pages run in parallel; progress is saved as they finish. */
 async function readPages(id: string, pageCount: number, report: (status: "reading", progress: number, stage: string) => Promise<void>) {
   mkdirSync(paths.pages(id), { recursive: true })
-  const pdf = new Pdf(await Bun.file(paths.file(id)).arrayBuffer())
+  const pages = await openSource(id)
   const done = new Set((await sql`select page from pages where source_id = ${id}`).map((r: any) => r.page))
   const todo = Array.from({ length: pageCount }, (_, i) => i + 1).filter((page) => !done.has(page))
   let finished = done.size
@@ -108,22 +108,22 @@ async function readPages(id: string, pageCount: number, report: (status: "readin
   try {
     await pool(todo, config.pageConcurrency, async (page) => {
       if (removed.has(id)) return
-      const vision = await readPage(pdf, id, page)
+      const vision = await readPage(pages, id, page)
       finished++
       if (vision) read++
       await report("reading", (READING_SHARE * finished) / pageCount, `Read ${finished}/${pageCount} pages, ${read} with vision`)
     })
   } finally {
-    pdf.destroy()
+    pages.destroy()
   }
 }
 
 /** One page: its text layer and its image, and a vision read when the vision policy picks the page. */
-async function readPage(pdf: Pdf, id: string, page: number) {
-  const extracted = pdf.extract(page)
-  const layout = pdf.layout(page)
+async function readPage(pages: SourcePages, id: string, page: number) {
+  const extracted = pages.extract(page)
+  const layout = pages.layout(page)
   const reason = visionReason(layout)
-  const image = pdf.render(page, PROFILE.index.renderDpi)
+  const image = pages.render(page, PROFILE.index.renderDpi)
   await Bun.write(paths.image(id, page), image)
   const vision = reason ? await readWithRetry(page, extracted.text, image) : null
   const disagreement = vision ? numbersDisagree(extracted.text, vision.markdown) : false

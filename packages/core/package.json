@@ -8,11 +8,24 @@
     "./testing": "./src/testing.ts"
   },
   "dependencies": {
+    "@expo-google-fonts/noto-sans": "0.4.2",
+    "@expo-google-fonts/noto-sans-arabic": "0.4.3",
+    "@expo-google-fonts/noto-sans-bengali": "0.4.4",
+    "@expo-google-fonts/noto-sans-devanagari": "0.4.2",
+    "@expo-google-fonts/noto-sans-gujarati": "0.4.2",
+    "@expo-google-fonts/noto-sans-gurmukhi": "0.4.1",
+    "@expo-google-fonts/noto-sans-kannada": "0.4.3",
+    "@expo-google-fonts/noto-sans-malayalam": "0.4.2",
+    "@expo-google-fonts/noto-sans-tamil": "0.4.3",
+    "@expo-google-fonts/noto-sans-telugu": "0.4.2",
     "@openrouter/ai-sdk-provider": "3.1.0",
+    "@ragmax/client": "workspace:*",
+    "@xmldom/xmldom": "0.9.12",
     "ai": "7.0.179",
+    "fflate": "0.8.4",
     "gpt-tokenizer": "4.1.2",
     "mupdf": "1.28.6",
-    "@ragmax/client": "workspace:*",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "4.6.7"
   },
   "scripts": {

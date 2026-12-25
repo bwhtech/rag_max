@@ -27,6 +27,8 @@ export const config = {
 
 export const paths = {
   file: (sourceId: string) => join(config.dataDir, "sources", `${sourceId}.pdf`),
+  /** The pages that a Word or Excel file became. Such a source has this file and no PDF. */
+  officePages: (sourceId: string) => join(config.dataDir, "sources", `${sourceId}.pages.json`),
   pages: (sourceId: string) => join(config.dataDir, "pages", sourceId),
   image: (sourceId: string, page: number) => join(config.dataDir, "pages", sourceId, `${page}.jpg`),
 }

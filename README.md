@@ -1,15 +1,23 @@
 # RAG Max
 
-RAG Max answers questions from PDF documents and shows where each answer comes from. It runs as one server process with its own Postgres database. Other applications use it over HTTP.
+RAG Max answers questions from PDF, Word and Excel documents and shows where each answer comes from. It runs as one server process with its own Postgres database. Other applications use it over HTTP.
 
 The answer pipeline is the one that scored 93.4% accuracy and 85.0 page F1 on the [MADQA](https://huggingface.co/spaces/OpenDataLab/MADQA) benchmark on 30 November 2026. It was developed in the `rag-playground` repository and moved here. A run of the check set here on 1 December 2026 gave the same result within the noise between two runs ([evals/README.md](evals/README.md)).
 
 ## What it does
 
-- **Sources.** You add PDF files to a knowledge base. A worker reads each page (the text layer, and a vision model for scans and pages with pictures), splits the text into passages and builds a search index.
+- **Sources.** You add PDF, Word (.docx) and Excel (.xlsx) files to a knowledge base. A worker reads each page (the text layer, and a vision model for scans and pages with pictures), splits the text into passages and builds a search index.
 - **Search.** A query returns the packed context: the passages an answer would be written from, with source and page.
 - **Ask.** A question returns a finished answer. Each claim has citations (source, page, exact quote), and every quote is checked against the page. When the sources do not hold the answer, the result is "not found" and not a guess.
 - **Pages.** You can read the text of pages and get page images, with the place of a quote marked.
+
+### Word and Excel files
+
+A Word or Excel file becomes pages of its own when it is added ([`packages/core/src/reading/office`](packages/core/src/reading/office)). The text comes from the file itself, so tables stay tables and most pages need no vision model.
+
+- **Word.** Clauses keep the numbers that Word shows. A page starts where Word last showed one, so a citation names the same page; a file that Word never saved is cut into pages here. Hidden and deleted text, and the running header and footer, are left out.
+- **Excel.** Each sheet starts a page, and its header row stands on every page. Values are as Excel shows them, and a formula gives its last saved result. Hidden sheets and charts are left out.
+- **Limits.** The parsing runs in a separate process without the server's environment, for at most 60 seconds. A file may unpack to 200 MB and have 2,000 pages. Files with a password and the old .doc and .xls formats are refused.
 
 ## Run it
 

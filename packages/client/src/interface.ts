@@ -3,7 +3,7 @@
 //
 // Words used here:
 // - Knowledge base: a named set of sources. The consumer chooses its id.
-// - Source: one uploaded file. PDF only for now.
+// - Source: one uploaded file: PDF, Word (.docx) or Excel (.xlsx).
 // - Page: a physical page of a source: its text as read, and its image.
 // - Passage: a piece of a page of about 350 tokens.
 // - Packed context: the passages that the answer step reads.
