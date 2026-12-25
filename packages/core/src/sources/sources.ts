@@ -4,7 +4,11 @@ import { RagError, type Page, type Rect, type Source, type SourceEvent, type Sou
 import { paths } from "../config"
 import { sql } from "../db"
 import { NO_USAGE, usageOf, usageOfMany } from "../models/usage"
-import { Pdf } from "../reading/pdf"
+import type { OfficePage } from "../reading/office/blocks"
+import { convertOffice } from "../reading/office/convert"
+import { OfficePages } from "../reading/office/pages"
+import { isLockedOrOldOffice, officeKind } from "../reading/office/zip"
+import { Pdf, type SourcePages } from "../reading/pdf"
 import { append, close, drop, follow } from "../runs/journal"
 
 /** Knowledge bases and their sources: the rows, the stored files and each source's state. The worker (worker.ts)
@@ -39,16 +43,8 @@ export async function addSource(knowledgeBase: string, file: SourceFile): Promis
   const bytes = file.bytes instanceof Blob ? new Uint8Array(await file.bytes.arrayBuffer()) : new Uint8Array(file.bytes as ArrayBuffer)
   const name = file.name.trim()
   if (!name) throw new RagError({ code: "invalid", message: "The file has no name.", retryable: false })
-  if (new TextDecoder().decode(bytes.subarray(0, 1024)).indexOf("%PDF-") < 0) throw new RagError({ code: "invalid", message: `${name} is not a PDF.`, retryable: false })
-  let pages: number
-  try {
-    const pdf = new Pdf(bytes)
-    pages = pdf.pageCount
-    pdf.destroy()
-  } catch {
-    throw new RagError({ code: "invalid", message: `${name} cannot be opened as a PDF.`, retryable: false })
-  }
-  if (!pages) throw new RagError({ code: "invalid", message: `${name} has no pages.`, retryable: false })
+  const officePages = officeKind(bytes) ? await convertOffice(name, bytes) : null
+  const pages = officePages?.length ?? countPdfPages(name, bytes)
   await ensureKnowledgeBase(knowledgeBase)
   const sha = new Bun.CryptoHasher("sha256").update(bytes).digest("hex")
   // The same file twice in one knowledge base is one source.
@@ -60,9 +56,25 @@ export async function addSource(knowledgeBase: string, file: SourceFile): Promis
     return toSource(existing, await usageOf(operation(existing.id)))
   }
   mkdirSync(dirname(paths.file(created.id)), { recursive: true })
-  await Bun.write(paths.file(created.id), bytes)
+  if (officePages) await Bun.write(paths.officePages(created.id), JSON.stringify(officePages))
+  else await Bun.write(paths.file(created.id), bytes)
   emit(created.id, { type: "progress", status: "queued", progress: 0, stage: "Waiting" })
   return toSource(created, { ...NO_USAGE })
+}
+
+function countPdfPages(name: string, bytes: Uint8Array) {
+  if (isLockedOrOldOffice(bytes)) throw new RagError({ code: "invalid", message: `${name} has a password or an old Office format. Save it as .docx or .xlsx without a password.`, retryable: false })
+  if (new TextDecoder().decode(bytes.subarray(0, 1024)).indexOf("%PDF-") < 0) throw new RagError({ code: "invalid", message: `${name} is not a PDF, Word (.docx) or Excel (.xlsx) file.`, retryable: false })
+  let pages: number
+  try {
+    const pdf = new Pdf(bytes)
+    pages = pdf.pageCount
+    pdf.destroy()
+  } catch {
+    throw new RagError({ code: "invalid", message: `${name} cannot be opened as a PDF.`, retryable: false })
+  }
+  if (!pages) throw new RagError({ code: "invalid", message: `${name} has no pages.`, retryable: false })
+  return pages
 }
 
 async function row(knowledgeBase: string, sourceId: string) {
@@ -103,7 +115,7 @@ export async function removeSource(knowledgeBase: string, sourceId: string): Pro
 }
 
 export async function removeFiles(sourceId: string) {
-  await Bun.$`rm -rf ${paths.pages(sourceId)} ${paths.file(sourceId)}`.quiet().nothrow()
+  await Bun.$`rm -rf ${paths.pages(sourceId)} ${paths.file(sourceId)} ${paths.officePages(sourceId)}`.quiet().nothrow()
 }
 
 export function sourceEvents(sourceId: string, after = 0) {
@@ -140,26 +152,32 @@ export async function readPages(knowledgeBase: string, sourceId: string, from: n
   })
 }
 
-// Highlights come in bursts for one source, so the last few PDFs stay open.
-const open = new Map<string, Pdf>()
-async function openPdf(sourceId: string) {
+export async function openSource(sourceId: string): Promise<SourcePages> {
+  const office = Bun.file(paths.officePages(sourceId))
+  if (await office.exists()) return new OfficePages((await office.json()) as OfficePage[])
+  return new Pdf(await Bun.file(paths.file(sourceId)).arrayBuffer())
+}
+
+// Highlights come in bursts for one source, so the last few sources stay open.
+const open = new Map<string, SourcePages>()
+async function reopen(sourceId: string) {
   const cached = open.get(sourceId)
   if (cached) return cached
-  const pdf = new Pdf(await Bun.file(paths.file(sourceId)).arrayBuffer())
-  open.set(sourceId, pdf)
+  const pages = await openSource(sourceId)
+  open.set(sourceId, pages)
   if (open.size > 3) {
     const [oldest] = open.keys()
     open.get(oldest)!.destroy()
     open.delete(oldest)
   }
-  return pdf
+  return pages
 }
 
 export async function pageImage(knowledgeBase: string, sourceId: string, page: number, highlight?: string): Promise<{ bytes: Uint8Array; highlight: Rect[] }> {
   const source = await row(knowledgeBase, sourceId)
   const file = Bun.file(paths.image(source.id, page))
   if (!Number.isInteger(page) || !(await file.exists())) throw new RagError({ code: "not_found", message: `${source.name} has no image of page ${page} yet.`, retryable: false })
-  const rects = highlight?.trim() ? (await openPdf(source.id)).highlight(page, highlight) : []
+  const rects = highlight?.trim() ? (await reopen(source.id)).highlight(page, highlight) : []
   return { bytes: new Uint8Array(await file.arrayBuffer()), highlight: rects }
 }
 

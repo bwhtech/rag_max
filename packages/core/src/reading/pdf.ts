@@ -5,35 +5,16 @@ export type ExtractedPage = { page: number; text: string; markdown: string; widt
 /** What a page is made of, measured without any model call. Image shares are of the page area, capped at 1. */
 export type PageLayout = { chars: number; imageShare: number; largestImageShare: number }
 
-/** One opened PDF. mupdf runs in WASM, so keep a document open only while it is used. */
-export class Pdf {
-  private doc: mupdf.Document
-
-  constructor(bytes: ArrayBuffer | Uint8Array) {
-    this.doc = mupdf.Document.openDocument(bytes, "application/pdf")
-  }
-
-  get pageCount() {
-    return this.doc.countPages()
-  }
-
-  /** Plain text plus a Markdown rendering whose headings come from font sizes and weight. */
-  extract(page: number): ExtractedPage {
-    const loaded = this.doc.loadPage(page - 1)
-    const [x0, y0, x1, y1] = loaded.getBounds()
-    const json = JSON.parse(loaded.toStructuredText("preserve-whitespace").asJSON())
-    const blocks = textBlocks(json)
-    return {
-      page,
-      text: blocks.map((block) => block.lines.map((line) => line.text).join("\n")).join("\n\n").trim(),
-      markdown: toMarkdown(blocks),
-      width: x1 - x0,
-      height: y1 - y0,
-    }
-  }
+/** The pages of one opened source. mupdf runs in WASM, so keep a source open only while it is used. */
+export abstract class SourcePages {
+  abstract readonly pageCount: number
+  /** Plain text plus a Markdown rendering. */
+  abstract extract(page: number): ExtractedPage
+  abstract destroy(): void
+  protected abstract load(page: number): mupdf.Page
 
   layout(page: number): PageLayout {
-    const loaded = this.doc.loadPage(page - 1)
+    const loaded = this.load(page)
     const [x0, y0, x1, y1] = loaded.getBounds()
     const area = Math.max(1, (x1 - x0) * (y1 - y0))
     const json = JSON.parse(loaded.toStructuredText("preserve-images").asJSON())
@@ -51,14 +32,14 @@ export class Pdf {
   }
 
   render(page: number, dpi: number, quality = 70) {
-    const loaded = this.doc.loadPage(page - 1)
+    const loaded = this.load(page)
     const pixmap = loaded.toPixmap(mupdf.Matrix.scale(dpi / 72, dpi / 72), mupdf.ColorSpace.DeviceRGB, false, true)
     return pixmap.asJPEG(quality, false)
   }
 
   /** Boxes around a quote, relative to the page size. Tries shorter prefixes when the full quote spans lines oddly. */
   highlight(page: number, quote: string): Rect[] {
-    const loaded = this.doc.loadPage(page - 1)
+    const loaded = this.load(page)
     const [x0, y0, x1, y1] = loaded.getBounds()
     const width = x1 - x0
     const height = y1 - y0
@@ -78,6 +59,38 @@ export class Pdf {
       return rects
     }
     return []
+  }
+}
+
+export class Pdf extends SourcePages {
+  private doc: mupdf.Document
+
+  constructor(bytes: ArrayBuffer | Uint8Array) {
+    super()
+    this.doc = mupdf.Document.openDocument(bytes, "application/pdf")
+  }
+
+  get pageCount() {
+    return this.doc.countPages()
+  }
+
+  protected load(page: number) {
+    return this.doc.loadPage(page - 1)
+  }
+
+  /** The headings of the Markdown come from font sizes and weight. */
+  extract(page: number): ExtractedPage {
+    const loaded = this.load(page)
+    const [x0, y0, x1, y1] = loaded.getBounds()
+    const json = JSON.parse(loaded.toStructuredText("preserve-whitespace").asJSON())
+    const blocks = textBlocks(json)
+    return {
+      page,
+      text: blocks.map((block) => block.lines.map((line) => line.text).join("\n")).join("\n\n").trim(),
+      markdown: toMarkdown(blocks),
+      width: x1 - x0,
+      height: y1 - y0,
+    }
   }
 
   destroy() {
