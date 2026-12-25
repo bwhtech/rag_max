@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createRagClient, RagError, sourceTools, type Rag, type RunEvent, type Source } from "@ragmax/client"
 import { createRag, fakeModels, manifest, sql, start, worker } from "@ragmax/core"
-import { makePdf } from "@ragmax/core/testing"
+import { makeDocx, makePdf } from "@ragmax/core/testing"
 import { createApp, createKey } from "../src"
 
 const HANDBOOK = makePdf([
@@ -75,6 +75,19 @@ for (const name of ["in-process", "http"]) {
 
     test("a file that is not a PDF is refused", async () => {
       expect(await code(kb().sources.add({ name: "notes.pdf", bytes: new TextEncoder().encode("plain text") }))).toBe("invalid")
+    })
+
+    test("a Word file is read, searched and shown by page like a PDF", async () => {
+      const base = rag().knowledgeBase(`contract-word-${name}`)
+      const bytes = makeDocx("<w:p><w:r><w:t>Interns get 12 days of annual leave in each calendar year.</w:t></w:r></w:p>")
+      const added = await base.sources.add({ name: "interns.docx", bytes })
+      expect((await collect(base.sources.events(added.id))).at(-1)!.type).toBe("ready")
+      expect((await base.readPages(added.id, { from: 1 }))[0]).toMatchObject({ sourceName: "interns.docx", reading: "text", text: "Interns get 12 days of annual leave in each calendar year." })
+      expect((await base.search("annual leave for interns")).context.passages[0]).toMatchObject({ sourceName: "interns.docx", page: 1 })
+      const image = await base.pageImage(added.id, 1, { highlight: "12 days of annual leave" })
+      expect(image.bytes.length).toBeGreaterThan(0)
+      expect(image.highlight).toHaveLength(1)
+      await base.remove()
     })
 
     test("search returns the packed context and its cost, and writes no answer", async () => {
