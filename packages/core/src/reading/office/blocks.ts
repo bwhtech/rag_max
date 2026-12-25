@@ -9,8 +9,8 @@ export type Block = TextBlock | RowBlock
 export type Table = { columns: string[]; width?: number }
 /** A sheet's columns are as wide as their text, up to this. */
 export const WIDEST_COLUMN_CHARS = 40
-/** `text` can have line breaks. `repeated`: a cell merged with the one above, which only the Markdown says again. */
-export type Cell = { text: string; span?: number; repeated?: boolean }
+/** `text` can have line breaks. */
+export type Cell = { text: string; span?: number }
 
 /** `ownPages`: the page breaks are the file's own, so a page's number is the one its reader sees in Word. */
 export type Content = { blocks: Block[]; ownPages: boolean }

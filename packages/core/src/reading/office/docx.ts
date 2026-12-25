@@ -11,10 +11,10 @@ const POINTS_PER_EMU = 1 / 12_700
 const LINE_POINTS = 14
 const CHARS_A_LINE = 95
 
-/** Reads a Word file: headings, paragraphs, lists with the numbers that Word shows, tables, pictures and footnotes.
+/** Reads a Word file: headings, paragraphs, lists with the numbers that Word shows, tables, pictures, footnotes and endnotes.
  * Deleted and hidden text is left out, and so are the running header and footer. */
 export function readDocx(bytes: Uint8Array): Content {
-  const parts = unpack(bytes, (name) => /^word\/((document|styles|numbering|footnotes)\.xml|_rels\/document\.xml\.rels|media\/.+)$/.test(name))
+  const parts = unpack(bytes, (name) => /^word\/((document|styles|numbering|footnotes|endnotes)\.xml|_rels\/document\.xml\.rels|media\/.+)$/.test(name))
   const document = parseXml(parts, "word/document.xml")
   const body = document && child(document.documentElement, "body")
   if (!body) throw new Unreadable("cannot be opened as a Word document.")
@@ -27,7 +27,7 @@ class DocxReader {
   private numbering: Numbering
   private pictures: Map<string, string>
   private footnotes: Map<string, string>
-  private pageBreak: (element: Element) => boolean
+  private endnotes: Map<string, string>
   private ownPages: boolean
   private startsPage = false
 
@@ -38,12 +38,14 @@ class DocxReader {
     this.styles = readStyles(parseXml(parts, "word/styles.xml"))
     this.numbering = new Numbering(parseXml(parts, "word/numbering.xml"))
     this.pictures = readPictureTargets(parseXml(parts, "word/_rels/document.xml.rels"))
-    this.footnotes = this.readFootnotes(parseXml(parts, "word/footnotes.xml"))
-    // Word saves where each page began when it last showed the file. Other applications save only the breaks a person made.
+    this.footnotes = this.readNotes(parseXml(parts, "word/footnotes.xml"))
+    this.endnotes = this.readNotes(parseXml(parts, "word/endnotes.xml"))
+    // Word saves soft page breaks as lastRenderedPageBreak, while hard breaks stay as w:br/pageBreakBefore.
     this.ownPages = body.getElementsByTagNameNS("*", "lastRenderedPageBreak").length > 0
-    this.pageBreak = this.ownPages
-      ? (element) => element.localName === "lastRenderedPageBreak"
-      : (element) => element.localName === "br" && attribute(element, "type") === "page"
+  }
+
+  private isPageBreak(element: Element) {
+    return element.localName === "lastRenderedPageBreak" || (element.localName === "br" && attribute(element, "type") === "page")
   }
 
   read(): Content {
@@ -69,7 +71,7 @@ class DocxReader {
     const list = numberingOf(properties) ?? style.numbering
     const label = list ? this.numbering.next(list.id, list.level) : null
     const heading = headingLevel(value(properties, "outlineLvl")) ?? style.heading
-    if (!this.ownPages && isOn(child(properties, "pageBreakBefore"))) this.startsPage = true
+    if (isOn(child(properties, "pageBreakBefore")) || style.pageBreakBefore) this.startsPage = true
 
     let text = ""
     let html = ""
@@ -98,8 +100,8 @@ class DocxReader {
         if (flush(first)) first = false
         this.addPicture(picture)
       },
-      note: (id) => {
-        const note = this.footnotes.get(id)
+      note: (id, kind) => {
+        const note = (kind === "endnote" ? this.endnotes : this.footnotes).get(id)
         if (!note) return
         text += `[${id}]`
         html += `[${id}]`
@@ -109,12 +111,14 @@ class DocxReader {
     })
     flush(first)
     for (const box of boxes) this.readBlocks(box)
+    const section = child(properties, "sectPr")
+    if (section && value(section, "type") !== "continuous") this.startsPage = true
   }
 
   /** Walks a paragraph's runs, through links, insertions, fields and content controls. */
   private eachInline(parent: Element, on: Inline) {
     for (const element of content(parent)) {
-      if (this.pageBreak(element)) on.pageBreak?.()
+      if (this.isPageBreak(element)) on.pageBreak?.()
       else if (element.localName === "r") {
         const properties = child(element, "rPr")
         if (isOn(child(properties, "vanish"))) continue
@@ -126,16 +130,17 @@ class DocxReader {
 
   private eachRunPart(run: Element, bold: boolean, on: Inline) {
     for (const part of content(run)) {
-      if (this.pageBreak(part)) on.pageBreak?.()
+      if (this.isPageBreak(part)) on.pageBreak?.()
       else if (part.localName === "t") on.text(part.textContent ?? "", bold)
       else if (part.localName === "tab") on.text(" ", bold)
       else if (part.localName === "br" || part.localName === "cr") {
         if (attribute(part, "type") !== "page") on.text("\n", bold)
       } else if (part.localName === "noBreakHyphen") on.text("-", bold)
-      else if (part.localName === "footnoteReference") on.note?.(attribute(part, "id") ?? "")
+      else if (part.localName === "footnoteReference") on.note?.(attribute(part, "id") ?? "", "footnote")
+      else if (part.localName === "endnoteReference") on.note?.(attribute(part, "id") ?? "", "endnote")
       else if (part.localName === "drawing" || part.localName === "pict") {
-        const box = part.getElementsByTagNameNS("*", "txbxContent")[0]
-        if (box) on.box?.(box)
+        const boxes = textBoxes(part)
+        if (boxes.length) for (const box of boxes) on.box?.(box)
         else on.picture?.(part)
       }
     }
@@ -162,8 +167,8 @@ class DocxReader {
 
   private readTable(element: Element) {
     const rows = content(element).filter((row) => row.localName === "tr")
-    const added = this.blocks.length
     let table: Table | undefined
+    let hasRows = false
     let above: string[] = []
     for (const row of rows) {
       const cells: Cell[] = []
@@ -174,16 +179,23 @@ class DocxReader {
         const merge = child(properties, "vMerge")
         const repeated = Boolean(merge) && attribute(merge!, "val") !== "restart"
         const text = repeated ? (above[texts.length] ?? "") : this.cellText(cell)
-        cells.push({ text, span, repeated })
+        cells.push({ text, span })
         texts.push(text, ...Array(span - 1).fill(""))
       }
       above = texts
       if (!cells.some((cell) => cell.text)) continue
-      if (table) this.add({ kind: "row", table, cells } satisfies RowBlock)
-      else table = { columns: texts }
+      // A full-width merged first row is a banner title above the real header row.
+      if (!table && cells.length === 1 && (cells[0].span ?? 1) > 1 && rows.length > 1) {
+        this.add(paragraphBlock(cells[0].text, `<b>${escapeHtml(cells[0].text).replaceAll("\n", "<br/>")}</b>`, null, 0, undefined))
+        continue
+      }
+      if (table) {
+        this.add({ kind: "row", table, cells } satisfies RowBlock)
+        hasRows = true
+      } else table = { columns: texts }
     }
     // A table of one row is a frame around text, not a table.
-    if (this.blocks.length === added) for (const text of table?.columns ?? []) if (text) this.add(paragraphBlock(text, escapeHtml(text).replaceAll("\n", "<br/>"), null, 0, undefined))
+    if (!hasRows) for (const text of table?.columns ?? []) if (text) this.add(paragraphBlock(text, escapeHtml(text).replaceAll("\n", "<br/>"), null, 0, undefined))
   }
 
   private cellText(cell: Element): string {
@@ -191,14 +203,23 @@ class DocxReader {
     for (const element of content(cell)) {
       if (element.localName === "p") {
         const properties = child(element, "pPr")
-        const list = numberingOf(properties)
+        const style = this.styles.get(value(properties, "pStyle") ?? "") ?? {}
+        const list = numberingOf(properties) ?? style.numbering
         const label = list ? this.numbering.next(list.id, list.level) : null
         let text = ""
+        const notes: string[] = []
         this.eachInline(element, {
           text: (value) => (text += value),
           pageBreak: () => (this.startsPage = true),
+          note: (id, kind) => {
+            const note = (kind === "endnote" ? this.endnotes : this.footnotes).get(id)
+            if (!note) return
+            text += `[${id}]`
+            notes.push(`[${id}] ${note}`)
+          },
         })
         if (text.trim()) lines.push(label ? `${label} ${text.trim()}` : text.trim())
+        lines.push(...notes)
       } else if (element.localName === "tbl") {
         for (const row of content(element).filter((part) => part.localName === "tr"))
           lines.push(content(row).filter((part) => part.localName === "tc").map((part) => this.cellText(part)).join("; "))
@@ -207,7 +228,7 @@ class DocxReader {
     return lines.join("\n")
   }
 
-  private readFootnotes(document: Document | null) {
+  private readNotes(document: Document | null) {
     const notes = new Map<string, string>()
     for (const note of document ? content(document.documentElement!) : []) {
       if (attribute(note, "type")) continue
@@ -217,11 +238,20 @@ class DocxReader {
   }
 }
 
+function textBoxes(element: Element): Element[] {
+  const boxes: Element[] = []
+  for (const part of content(element)) {
+    if (part.localName === "txbxContent") boxes.push(part)
+    else boxes.push(...textBoxes(part))
+  }
+  return boxes
+}
+
 type Inline = {
   text: (value: string, bold: boolean) => void
   pageBreak?: () => void
   picture?: (drawing: Element) => void
-  note?: (id: string) => void
+  note?: (id: string, kind: "footnote" | "endnote") => void
   box?: (content: Element) => void
 }
 
@@ -240,7 +270,7 @@ function linesOf(text: string) {
   return text.split("\n").reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / CHARS_A_LINE)), 0)
 }
 
-type Style = { heading?: number; numbering?: { id: string; level: number } }
+type Style = { heading?: number; numbering?: { id: string; level: number }; pageBreakBefore?: boolean }
 type Styles = Map<string, Style>
 
 function readStyles(document: Document | null): Styles {
@@ -251,7 +281,8 @@ function readStyles(document: Document | null): Styles {
     const parent = resolve(value(style, "basedOn") ?? "", seen.add(id))
     const properties = child(style, "pPr")
     const heading = value(style, "name")?.toLowerCase() === "title" ? 1 : headingLevel(value(properties, "outlineLvl"))
-    return { heading: heading ?? parent.heading, numbering: numberingOf(properties, parent.numbering) ?? parent.numbering }
+    const pageBreakBefore = child(properties, "pageBreakBefore") ? isOn(child(properties, "pageBreakBefore")) : parent.pageBreakBefore
+    return { heading: heading ?? parent.heading, numbering: numberingOf(properties, parent.numbering) ?? parent.numbering, pageBreakBefore }
   }
   return new Map([...elements.keys()].map((id) => [id, resolve(id, new Set())]))
 }

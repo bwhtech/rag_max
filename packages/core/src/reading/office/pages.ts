@@ -2,7 +2,7 @@ import type * as mupdf from "mupdf"
 import type { Rect } from "@ragmax/client"
 import { SourcePages, type ExtractedPage, type PageLayout } from "../pdf"
 import type { OfficePage } from "./blocks"
-import { openHtml } from "./render"
+import { openHtml, withOfficeFonts } from "./render"
 
 /** The pages made from a Word or Excel file (convert.ts). Their text is the file's own, with its tables. */
 export class OfficePages extends SourcePages {
@@ -29,13 +29,17 @@ export class OfficePages extends SourcePages {
 
   /** A page with little text and no picture has nothing more to see: its text did not come from a scan. */
   layout(page: number): PageLayout {
-    const layout = super.layout(page)
+    const layout = withOfficeFonts(() => super.layout(page))
     return layout.imageShare ? layout : { ...layout, chars: Infinity }
+  }
+
+  render(page: number, dpi: number, quality = 70) {
+    return withOfficeFonts(() => super.render(page, dpi, quality))
   }
 
   /** A quote from a table has bars between its cells. The page has none. */
   highlight(page: number, quote: string): Rect[] {
-    return super.highlight(page, quote.replace(/<br>|\\?\|/g, " "))
+    return withOfficeFonts(() => super.highlight(page, quote.replace(/<br>|\\?\|/g, " ")))
   }
 
   destroy() {

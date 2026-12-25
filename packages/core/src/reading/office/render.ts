@@ -12,10 +12,25 @@ th,td{border:0.6pt solid #999;padding:2pt 4pt;text-align:left;vertical-align:top
 
 /** A page's HTML holds only text that was escaped and pictures as data, so opening it reads nothing else. */
 export function openHtml(page: OfficePage) {
-  const html = `<html><head><style>${CSS}</style></head><body>${page.html}</body></html>`
-  const document = mupdf.Document.openDocument(new TextEncoder().encode(html), "text/html")
-  document.layout(page.width, page.height, 10)
-  return document
+  return withOfficeFonts(() => {
+    const html = `<html><head><style>${CSS}</style></head><body>${page.html}</body></html>`
+    const document = mupdf.Document.openDocument(new TextEncoder().encode(html), "text/html")
+    document.layout(page.width, page.height, 10)
+    return document
+  })
+}
+
+let useOfficeFonts = false
+
+/** Enables the Noto font loader only for Office HTML rendering, so PDFs in the same process never see it. */
+export function withOfficeFonts<T>(work: () => T): T {
+  const previous = useOfficeFonts
+  useOfficeFonts = true
+  try {
+    return work()
+  } finally {
+    useOfficeFonts = previous
+  }
 }
 
 // mupdf has no glyphs for the rupee sign or for Indian and Arabic scripts, and draws nothing in their place.
@@ -43,6 +58,7 @@ function font(path: string) {
 }
 
 mupdf.installLoadFontFunction((name, script, bold) => {
+  if (!useOfficeFonts) return null
   if (name === "sans-serif") return font(bold ? LATIN.bold : LATIN.regular)
   return SCRIPTS[script] ? font(SCRIPTS[script]) : null
 })

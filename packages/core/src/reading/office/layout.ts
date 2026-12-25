@@ -32,7 +32,9 @@ export function layOut({ blocks, ownPages }: Content): OfficePage[] {
     lines += height
   }
   if (!pages.length) throw new Unreadable("has no text to read.")
-  return pages.map(toPage)
+  const laid = pages.flatMap(toPages)
+  if (laid.length > MAX_PAGES) throw new Unreadable(`is too long to read: it has more than ${MAX_PAGES.toLocaleString("en")} pages.`)
+  return laid
 }
 
 /** A block in parts of at most MOST_CHARS_OF_BLOCK characters. */
@@ -58,7 +60,15 @@ function rowLines({ table, cells }: RowBlock) {
   return 1.6 + Math.max(...cells.map((cell) => cell.text.split("\n").reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / chars)), 0))) - 1
 }
 
-function toPage(blocks: Block[]): OfficePage {
+function toPages(blocks: Block[]): OfficePage[] {
+  const page = buildPage(blocks)
+  const fit = fittingHeight(page)
+  if (!fit.overflows || blocks.length <= 1) return [{ ...page, height: fit.height }]
+  const mid = Math.ceil(blocks.length / 2)
+  return [...toPages(blocks.slice(0, mid)), ...toPages(blocks.slice(mid))]
+}
+
+function buildPage(blocks: Block[]): OfficePage {
   const html: string[] = []
   const markdown: string[] = []
   let width = WIDTH
@@ -81,25 +91,26 @@ function toPage(blocks: Block[]): OfficePage {
     html.push(tableHtml(table, rows))
     markdown.push(tableMarkdown(table, rows))
   }
-  const page = { html: html.join("\n"), markdown: markdown.join("\n\n"), width, height: HEIGHT }
-  return { ...page, height: fittingHeight(page) }
+  return { html: html.join("\n"), markdown: markdown.join("\n\n"), width, height: HEIGHT }
 }
 
-/** The estimate of what fits a page can be short of the real height. The page grows then, so nothing is cut off. */
+/** The estimate of what fits a page can be short of the real height. The page grows up to TALLEST; if it still
+ * overflows, the caller splits the page's blocks so nothing is clipped from the rendered image. */
 function fittingHeight(page: OfficePage) {
   let height = page.height
   for (;;) {
     const document = openHtml({ ...page, height })
     const needed = document.countPages()
     document.destroy()
-    if (needed <= 1 || height >= TALLEST) return height
+    if (needed <= 1) return { height, overflows: false }
+    if (height >= TALLEST) return { height, overflows: true }
     height = Math.min(TALLEST, height + (needed - 1) * HEIGHT)
   }
 }
 
 function tableHtml(table: Table, rows: RowBlock[]) {
   const cell = (tag: string, text: string, span = 1) => `<${tag}${span > 1 ? ` colspan="${span}"` : ""}>${escapeHtml(text).replaceAll("\n", "<br/>")}</${tag}>`
-  const body = rows.map((row) => `<tr>${row.cells.map((part) => cell("td", part.repeated ? "" : part.text, part.span)).join("")}</tr>`)
+  const body = rows.map((row) => `<tr>${row.cells.map((part) => cell("td", part.text, part.span)).join("")}</tr>`)
   return `<table><tr>${table.columns.map((name) => cell("th", name)).join("")}</tr>${body.join("")}</table>`
 }
 
